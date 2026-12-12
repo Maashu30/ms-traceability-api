@@ -13,6 +13,17 @@ A full-stack Industry 4.0 traceability platform that bridges **Product Lifecycle
 * **Live Industrial Dashboard:** Dark-themed web interface for registering parts, logging events, viewing QR codes, and inspecting lifecycle histories.
 * **Factory Floor Simulator (`simulator.py`):** Mimics real-time PLM, MES, AI Vision, and ERP data streams for automated end-to-end testing and demos.
 
+## Live Preview
+
+### Industrial Dashboard
+![Dashboard Preview](assets/dashboard.png)
+
+### Live Audit Trail & QR Code
+![Audit Trail and QR Code](assets/dashboard2.png)
+
+### Factory Floor Simulator & Quarantine Block
+![Simulator Preview](assets/simulator.png)
+
 ## Tech Stack
 * **Backend:** Python, FastAPI, Uvicorn, Pydantic
 * **Database:** SQLAlchemy Object-Relational Mapping (ORM), SQLite (easily swappable to MySQL/PostgreSQL)

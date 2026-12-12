@@ -1,8 +1,6 @@
-fastapi
-uvicorn
-sqlalchemy
-qrcode[pil]
-requests# MS Closed-Loop Part Traceability System
+# MS Closed-Loop Part Traceability System
+
+**Live Demo:** [ms-traceability-api.onrender.com](https://ms-traceability-api.onrender.com/) | **API Docs:** [Swagger UI](https://ms-traceability-api.onrender.com/docs) *(Free tier — may take ~30s to wake up on first visit)*
 
 A full-stack Industry 4.0 traceability platform that bridges **Product Lifecycle Management (PLM)**, **Manufacturing Execution System (MES)**, **Artificial Intelligence (AI) Vision**, and **Enterprise Resource Planning (ERP)** data silos into a single unified audit trail. Built with **FastAPI**, **SQLAlchemy**, and a real-time web dashboard, it enforces automated closed-loop quality control by quarantining defective parts and blocking unauthorized ERP shipments.
 

@@ -22,7 +22,9 @@ A full-stack Industry 4.0 traceability platform that bridges **Product Lifecycle
 ![Audit Trail and QR Code](assets/dashboard2.png)
 
 ### Factory Floor Simulator & Quarantine Block
-![Simulator Preview](assets/simulator.png)
+![Simulator Output 1](assets/simulator1.png)
+![Simulator Output 2](assets/simulator2.png)
+![Simulator Output 3](assets/simulator3.png)
 
 ## Tech Stack
 * **Backend:** Python, FastAPI, Uvicorn, Pydantic

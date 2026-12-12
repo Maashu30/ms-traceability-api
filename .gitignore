@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.pyc
+traceability.db
+qr_codes/
+.env

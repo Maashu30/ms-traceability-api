@@ -3,96 +3,512 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Closed-Loop Part Traceability Dashboard</title>
+  <title>MS Closed-Loop Part Traceability Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-    body { background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
-    h1 { margin-top: 0; color: #38bdf8; }
-    .grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; max-width: 1200px; margin: auto; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
-    h2 { margin-top: 0; font-size: 1.1rem; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 8px; }
-    input, select, button { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
-    button { background: #0284c7; border: none; font-weight: bold; cursor: pointer; }
-    button:hover { background: #0369a1; }
-    .part-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
-    .part-item:hover { border-color: #38bdf8; }
-    .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
-    .IN_PRODUCTION { background: #1d4ed8; color: #dbeafe; }
-    .PASSED { background: #15803d; color: #dcfce7; }
-    .QUARANTINED { background: #b91c1c; color: #fee2e2; }
-    .SHIPPED { background: #6d28d9; color: #ede9fe; }
-    .alert { padding: 10px; border-radius: 6px; margin-bottom: 12px; display: none; font-weight: bold; }
-    .alert.error { background: #7f1d1d; color: #fecaca; display: block; }
-    .alert.ok { background: #14532d; color: #bbf7d0; display: block; }
-    .event-row { border-left: 3px solid #38bdf8; padding: 8px 12px; margin-bottom: 10px; background: #0f172a; border-radius: 0 6px 6px 0; }
-    .event-row.FAIL { border-left-color: #ef4444; }
-    .qr-img { width: 90px; height: 90px; background: white; padding: 4px; border-radius: 6px; }
+    :root {
+      --bg-base: #07070b;
+      --bg-card: rgba(16, 16, 23, 0.76);
+      --bg-input: rgba(9, 9, 14, 0.9);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(139, 92, 246, 0.45);
+      --accent-purple: #8b5cf6;
+      --accent-cyan: #22d3ee;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 32px 24px 60px;
+      position: relative;
+      overflow-x: hidden;
+      /* Render-style subtle architectural grid */
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    /* Ambient top violet-cyan hero glow */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 980px;
+      height: 460px;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(139, 92, 246, 0.24) 0%,
+        rgba(34, 211, 238, 0.08) 48%,
+        transparent 75%
+      );
+      filter: blur(45px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulseGreen 2s infinite;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 30%, #c4b5fd 72%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .docs-link {
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.2s ease;
+    }
+
+    .docs-link:hover {
+      border-color: var(--border-hover);
+      background: rgba(139, 92, 246, 0.12);
+      color: #ffffff;
+    }
+
+    /* Layout Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.38fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Glassmorphic Render-Style Cards */
+    .card {
+      position: relative;
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 22px;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 32px rgba(139, 92, 246, 0.1);
+    }
+
+    /* Mouse-tracking radial spotlight */
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        380px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(139, 92, 246, 0.12),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .card:hover::after {
+      opacity: 1;
+    }
+
+    h2 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Inputs & Selects */
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      margin: 0 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+    }
+
+    input[readonly] {
+      font-family: 'JetBrains Mono', monospace;
+      color: #c4b5fd;
+      background: rgba(139, 92, 246, 0.08);
+      border-color: rgba(139, 92, 246, 0.25);
+      cursor: default;
+    }
+
+    /* Primary Button */
+    button {
+      width: 100%;
+      padding: 11px 16px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 0 22px rgba(124, 58, 237, 0.48);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    /* Parts List */
+    #partsList {
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .part-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      background: rgba(9, 9, 14, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .part-item:hover {
+      border-color: rgba(139, 92, 246, 0.5);
+      background: rgba(139, 92, 246, 0.08);
+      transform: translateX(3px);
+    }
+
+    .part-item.active {
+      border-color: var(--accent-purple);
+      background: rgba(139, 92, 246, 0.14);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.18);
+    }
+
+    .serial-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      color: #f8fafc;
+    }
+
+    /* Status Badges */
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .IN_PRODUCTION {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .PASSED {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .QUARANTINED {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
+      animation: pulseRed 2s infinite;
+    }
+
+    .SHIPPED {
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 11px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      display: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .alert.error {
+      background: rgba(127, 29, 29, 0.45);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      display: block;
+    }
+
+    .alert.ok {
+      background: rgba(20, 83, 45, 0.45);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+      display: block;
+    }
+
+    /* Audit Trail & QR */
+    .trace-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+      border-radius: 10px;
+      background: rgba(9, 9, 14, 0.7);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .trace-header h3 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.08rem;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .qr-img {
+      width: 96px;
+      height: 96px;
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
+      flex-shrink: 0;
+    }
+
+    .event-row {
+      border-left: 3px solid var(--accent-cyan);
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      background: rgba(9, 9, 14, 0.65);
+      border-top: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 0 8px 8px 0;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .event-row.FAIL {
+      border-left-color: #ef4444;
+      background: rgba(127, 29, 29, 0.14);
+    }
+
+    /* Animations */
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.25); }
+      50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+    }
+
+    @keyframes pulseGreen {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
-  <div style="max-width:1200px; margin:auto;">
-    <h1>Closed-Loop Part Traceability System</h1>
-    <p style="color:#94a3b8; margin-top:-10px;">PLM / MES / AI Vision / ERP Unified Audit Bridge</p>
-  </div>
+  <div class="container">
+    <header class="hero-header">
+      <div>
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          CLOSED-LOOP ENGINE ONLINE
+        </div>
+        <h1>MS Closed-Loop Part Traceability System</h1>
+        <p class="subtitle">PLM / MES / AI Vision / ERP Unified Audit Bridge</p>
+      </div>
+      <a class="docs-link" href="/docs" target="_blank">API Docs (Swagger) →</a>
+    </header>
 
-  <div class="grid">
-    <!-- Left Column: Register + Parts List -->
-    <div>
-      <div class="card">
-        <h2>1. Register New Part (PLM)</h2>
-        <input id="partName" placeholder="Part Name (e.g., Servo Actuator Housing)" />
-        <input id="batchNumber" placeholder="Batch Number (e.g., TI-6AL-4V-2026-B1)" />
-        <button onclick="registerPart()">Register & Generate QR</button>
+    <div class="grid">
+      <!-- Left Column: Register + Parts List -->
+      <div>
+        <div class="card">
+          <h2>1. Register New Part (PLM)</h2>
+          <input id="partName" placeholder="Part Name (e.g., Servo Actuator Housing)" />
+          <input id="batchNumber" placeholder="Batch Number (e.g., TI-6AL-4V-2026-B1)" />
+          <button onclick="registerPart()">Register & Generate QR</button>
+        </div>
+
+        <div class="card">
+          <h2>Registered Parts (Click to Inspect)</h2>
+          <div id="partsList" style="color:#94a3b8;">Loading...</div>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>Registered Parts (Click to Inspect)</h2>
-        <div id="partsList">Loading...</div>
-      </div>
-    </div>
+      <!-- Right Column: Log Events + Audit Trail -->
+      <div>
+        <div class="card">
+          <h2>2. Log Factory / AI / ERP Event</h2>
+          <div id="eventAlert" class="alert"></div>
+          <input id="selectedSerial" placeholder="Select a part from the left..." readonly />
+          <select id="sourceSystem">
+            <option value="MES">MES (Factory Floor)</option>
+            <option value="AI_VISION">AI_VISION (Defect Inspection)</option>
+            <option value="ERP">ERP (Shipping / Dispatch)</option>
+          </select>
+          <input id="eventType" placeholder="Event Type (e.g., CNC_MACHINED, CRACK_CHECK, SHIPPED)" />
+          <select id="eventResult">
+            <option value="PASS">PASS</option>
+            <option value="FAIL">FAIL (Triggers Quarantine)</option>
+            <option value="INFO">INFO</option>
+          </select>
+          <input id="confidence" type="number" step="0.01" placeholder="AI Confidence Score (optional, e.g., 0.94)" />
+          <input id="details" placeholder="Details (e.g., Micro-fracture near flange)" />
+          <button onclick="logEvent()">Submit Event</button>
+        </div>
 
-    <!-- Right Column: Log Events + Audit Trail -->
-    <div>
-      <div class="card">
-        <h2>2. Log Factory / AI / ERP Event</h2>
-        <div id="eventAlert" class="alert"></div>
-        <input id="selectedSerial" placeholder="Select a part from the left..." readonly />
-        <select id="sourceSystem">
-          <option value="MES">MES (Factory Floor)</option>
-          <option value="AI_VISION">AI_VISION (Defect Inspection)</option>
-          <option value="ERP">ERP (Shipping / Dispatch)</option>
-        </select>
-        <input id="eventType" placeholder="Event Type (e.g., CNC_MACHINED, CRACK_CHECK, SHIPPED)" />
-        <select id="eventResult">
-          <option value="PASS">PASS</option>
-          <option value="FAIL">FAIL (Triggers Quarantine)</option>
-          <option value="INFO">INFO</option>
-        </select>
-        <input id="confidence" type="number" step="0.01" placeholder="AI Confidence Score (optional, e.g., 0.94)" />
-        <input id="details" placeholder="Details (e.g., Micro-fracture near flange)" />
-        <button onclick="logEvent()">Submit Event</button>
-      </div>
-
-      <div class="card">
-        <h2>3. Live Audit Trail & QR Code</h2>
-        <div id="traceView" style="color:#94a3b8;">Click any part on the left to view its lifecycle history.</div>
+        <div class="card">
+          <h2>3. Live Audit Trail & QR Code</h2>
+          <div id="traceView" style="color:#94a3b8;">Click any part on the left to view its lifecycle history.</div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
+    // Mouse-tracking Render-style spotlight on cards
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    let activeSerial = null;
+
     async function loadParts() {
       const res = await fetch('/parts/');
       const parts = await res.json();
       const container = document.getElementById('partsList');
       if (!parts.length) {
-        container.innerHTML = '<p style="color:#94a3b8;">No parts registered yet.</p>';
+        container.innerHTML = '<p style="color:#94a3b8; font-size:0.9rem;">No parts registered yet.</p>';
         return;
       }
       container.innerHTML = parts.map(p => `
-        <div class="part-item" onclick="selectPart('${p.serial_id}')">
+        <div class="part-item ${p.serial_id === activeSerial ? 'active' : ''}" onclick="selectPart('${p.serial_id}')">
           <div>
-            <strong>${p.serial_id}</strong><br/>
+            <strong class="serial-text">${p.serial_id}</strong><br/>
             <small style="color:#94a3b8;">${p.part_name} • ${p.batch_number}</small>
           </div>
           <span class="badge ${p.status}">${p.status}</span>
@@ -113,13 +529,21 @@
       const data = await res.json();
       document.getElementById('partName').value = '';
       document.getElementById('batchNumber').value = '';
+      activeSerial = data.serial_id;
       await loadParts();
       selectPart(data.serial_id);
     }
 
     async function selectPart(serialId) {
+      activeSerial = serialId;
       document.getElementById('selectedSerial').value = serialId;
       document.getElementById('eventAlert').className = 'alert';
+
+      // Refresh active highlight
+      document.querySelectorAll('.part-item').forEach(el => {
+        el.classList.toggle('active', el.querySelector('.serial-text')?.textContent === serialId);
+      });
+
       const res = await fetch(`/parts/${serialId}/trace`);
       const data = await res.json();
 
@@ -127,17 +551,17 @@
         ? data.lifecycle_history.map(e => `
             <div class="event-row ${e.result}">
               <strong>[${e.source_system}] ${e.event_type}</strong> — <span>${e.result}</span>
-              ${e.confidence_score !== null ? `<small>(Confidence: ${e.confidence_score})</small>` : ''}<br/>
+              ${e.confidence_score !== null ? `<small style="color:#c4b5fd;">(Confidence: ${e.confidence_score})</small>` : ''}<br/>
               <small style="color:#94a3b8;">${e.details || 'No details'} • ${new Date(e.timestamp).toLocaleString()}</small>
             </div>
           `).join('')
-        : '<p style="color:#94a3b8;">No events logged yet.</p>';
+        : '<p style="color:#94a3b8; font-size:0.9rem;">No events logged yet.</p>';
 
       document.getElementById('traceView').innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div class="trace-header">
           <div>
-            <h3 style="margin:0;">${data.serial_id}</h3>
-            <p style="margin:4px 0; color:#94a3b8;">${data.part_name} (${data.batch_number})</p>
+            <h3>${data.serial_id}</h3>
+            <p style="margin:4px 0 10px; color:#94a3b8; font-size:0.9rem;">${data.part_name} (${data.batch_number})</p>
             <span class="badge ${data.current_status}">${data.current_status}</span>
           </div>
           <img class="qr-img" src="/qr_codes/${data.serial_id}.png" alt="QR Code" />
